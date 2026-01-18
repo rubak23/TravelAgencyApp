@@ -1,0 +1,115 @@
+﻿@model TravelAgencyApp.Models.Hotel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Add Hotel";
+}
+
+<div class="container" style="max-width:900px; margin-top:28px;">
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px;">
+        <div>
+            <h2 style="font-weight:900; margin:0;">➕ Add Hotel</h2>
+            <div style="opacity:.75; margin-top:6px;">Admin Panel • Create new hotel (image required)</div>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-dark">← Back</a>
+    </div>
+
+    <div class="card shadow-sm" style="border-radius:16px;">
+        <div class="card-body" style="padding:18px;">
+
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">City</label>
+                        <select asp-for="CityId" class="form-select" asp-items="ViewBag.Cities">
+                            <option value="">-- Select City --</option>
+                        </select>
+                        <span asp-validation-for="CityId" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Stars</label>
+                        <select asp-for="Stars" class="form-select">
+                            <option value="1">1 ⭐</option>
+                            <option value="2">2 ⭐</option>
+                            <option value="3">3 ⭐</option>
+                            <option value="4">4 ⭐</option>
+                            <option value="5">5 ⭐</option>
+                        </select>
+                        <span asp-validation-for="Stars" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Available Rooms</label>
+                        <input asp-for="AvailableRooms" class="form-control" />
+                        <span asp-validation-for="AvailableRooms" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Hotel Name</label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g. Burj Al Arab View Hotel" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Price / Night ($)</label>
+                        <input asp-for="PricePerNight" class="form-control" placeholder="e.g. 450" />
+                        <span asp-validation-for="PricePerNight" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">Location</label>
+                        <input asp-for="LocationText" class="form-control" placeholder="e.g. Downtown • Near the beach" />
+                        <span asp-validation-for="LocationText" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="4"
+                                  placeholder="Write a short hotel description..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <!-- Main Image (Required) -->
+                    <div class="col-md-12">
+                        <label class="form-label">Main Image (Required)</label>
+                        <input type="file" name="MainImage" class="form-control" accept="image/*" />
+                        <span class="text-danger">@Html.ValidationMessage("MainImage")</span>
+                        <div style="font-size:12px; opacity:.75; margin-top:6px;">
+                            You must upload a main image.
+                        </div>
+                    </div>
+
+                    <!-- ✅ Gallery Images (Multiple) -->
+                    <div class="col-md-12">
+                        <label class="form-label">Gallery Images (Optional)</label>
+                        <input type="file" name="GalleryImages" class="form-control" accept="image/*" multiple />
+                        <div style="font-size:12px; opacity:.75; margin-top:6px;">
+                            You can select multiple images (like Booking).
+                        </div>
+                    </div>
+
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:18px;">
+                    <button type="submit" class="btn btn-success" style="min-width:160px;">
+                        Save Hotel
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

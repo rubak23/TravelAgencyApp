@@ -1,0 +1,59 @@
+﻿@model IEnumerable<TravelAgencyApp.Models.TripPackage>
+
+@{
+    ViewData["Title"] = ViewBag.Category;
+    string Img(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return "/images/trips/default.jpg";
+
+        url = url.Trim();
+
+        // if only filename => assume inside /images/trips/
+        if (!url.StartsWith("/"))
+            url = "/images/trips/" + url;
+
+        // handle spaces etc.
+        return Uri.EscapeUriString(url);
+    }
+}
+
+<div class="container" style="max-width:1200px;">
+    <h2 style="font-weight:900; margin:24px 0;">
+        @ViewBag.Category Trips
+    </h2>
+
+    @if (!Model.Any())
+    {
+        <p>No trips found in this category.</p>
+    }
+    else
+    {
+        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px;">
+            @foreach (var t in Model)
+            {
+                <a asp-controller="TripPackages" asp-action="Details" asp-route-id="@t.Id"
+                   style="text-decoration:none; color:#111; border:1px solid #eee; border-radius:16px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,.06); background:#fff;">
+
+                    <div style="height:180px; background:#f3f4f6;">
+                        <img src="@Img(t.MainImageUrl)"
+                             alt="@t.Title"
+                             style="width:100%; height:100%; object-fit:cover; display:block;"
+                             onerror="this.onerror=null;this.src='/images/trips/default.jpg';" />
+                    </div>
+
+                    <div style="padding:14px;">
+                        <h5 style="font-weight:800; margin-bottom:6px;">@t.Title</h5>
+                        <div style="font-size:13px; opacity:.8;">
+                            @t.Country • @t.Destination • @t.Nights nights
+                        </div>
+
+                        <div style="margin-top:10px; font-weight:900;">
+                            $@t.FinalPrice
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</div>

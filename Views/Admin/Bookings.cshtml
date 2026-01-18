@@ -1,0 +1,80 @@
+﻿@model List<TravelAgencyApp.Models.Booking>
+@{
+    ViewData["Title"] = "Admin Bookings";
+    var trips = ViewBag.Trips as dynamic;
+    int? selectedTripId = ViewBag.SelectedTripId as int?;
+    var selectedStatus = (ViewBag.SelectedStatus ?? "") as string;
+}
+
+<div class="container" style="max-width:1200px; padding-top:30px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-weight:900;">Admin Bookings</h2>
+        <a class="btn btn-outline-dark" href="/Admin/Dashboard">← Back</a>
+    </div>
+
+    <div class="card p-3 mt-3">
+        <form method="get" style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
+            <div>
+                <label class="form-label">Trip</label>
+                <select class="form-select" name="tripId" style="min-width:320px;">
+                    <option value="">All</option>
+                    @if (trips != null)
+                    {
+                        foreach (var t in trips)
+                        {
+                            <option value="@t.Id" selected="@(selectedTripId == (int)t.Id)">
+                                @t.Title
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Status</label>
+                <select class="form-select" name="status" style="min-width:200px;">
+                    <option value="" selected="@(string.IsNullOrEmpty(selectedStatus))">All</option>
+                    <option value="Confirmed" selected="@(selectedStatus == "Confirmed")">Confirmed</option>
+                    <option value="Cancelled" selected="@(selectedStatus == "Cancelled")">Cancelled</option>
+                </select>
+            </div>
+
+            <button class="btn btn-dark" type="submit">Apply</button>
+        </form>
+    </div>
+
+    <table class="table table-striped mt-4">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Trip</th>
+                <th>User Email</th>
+                <th>Price</th>
+                <th>Status</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Model)
+            {
+                <tr>
+                    <td>@b.Id</td>
+                    <td>@(b.TripPackage?.Title ?? $"Trip #{b.TripPackageId}")</td>
+                    <td>@(b.User?.Email ?? "-")</td>
+                    <td>$@b.PricePaid</td>
+                    <td>
+                        @if ((b.Status ?? "") == "Cancelled")
+                        {
+                            <span class="badge bg-danger">CANCELLED</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">CONFIRMED</span>
+                        }
+                    </td>
+                    <td>@b.CreatedAt</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

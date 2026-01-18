@@ -1,0 +1,343 @@
+﻿@model TravelAgencyApp.Models.HomeViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Home";
+
+    var order = Model.Categories.Select(c => c.Key).ToList();
+    var meta = Model.Categories.ToDictionary(x => x.Key, x => x);
+
+    var groups = Model.FeaturedTrips
+        .GroupBy(t => t.Category ?? "")
+        .OrderBy(g =>
+        {
+            var idx = order.IndexOf(g.Key);
+            return idx == -1 ? 999 : idx;
+        })
+        .ThenBy(g => g.Key)
+        .ToList();
+
+    string RatingFor(int id)
+    {
+        var r = 4.1 + (id % 9) * 0.1; // 4.1 - 4.9
+        return r.ToString("0.0", CultureInfo.InvariantCulture);
+    }
+
+    string DateVal(DateTime? d) => d.HasValue ? d.Value.ToString("yyyy-MM-dd") : "";
+
+    // =========================
+    // ✅ Hot Deals logic (discount)
+    // =========================
+    var today = DateTime.Today;
+
+    bool HasActiveDiscount(TravelAgencyApp.Models.TripPackage t)
+    {
+        if (t == null) return false;
+        if (!t.DiscountPrice.HasValue) return false;
+        if (!t.DiscountUntil.HasValue) return false;
+        if (t.DiscountUntil.Value.Date < today) return false;
+
+        var oldP = (decimal)(t.OldPrice ?? t.PricePerPerson);
+        var newP = (decimal)t.DiscountPrice.Value;
+
+        return newP > 0 && newP < oldP;
+    }
+
+    decimal OldPrice(TravelAgencyApp.Models.TripPackage t) => (decimal)(t.OldPrice ?? t.PricePerPerson);
+
+    decimal NewPrice(TravelAgencyApp.Models.TripPackage t)
+        => HasActiveDiscount(t) ? (decimal)t.DiscountPrice!.Value : (decimal)t.FinalPrice;
+
+    string Money(decimal v) => v.ToString("0.00", CultureInfo.InvariantCulture);
+
+    var hotDeals = (Model.FeaturedTrips ?? new List<TravelAgencyApp.Models.TripPackage>())
+        .Where(t => t != null && t.IsVisible && t.StartDate.Date >= today && HasActiveDiscount(t))
+        .OrderByDescending(t => (OldPrice(t) - NewPrice(t))) // biggest saving first
+        .Take(8)
+        .ToList();
+}
+
+<div class="home-page">
+
+    <!-- ✅ FULL WIDTH HERO (Image + Booking-like bar) -->
+    <section class="hero-wide">
+        <div class="hero-wide__bg"></div>
+        <div class="hero-wide__overlay"></div>
+
+        <div class="hero-wide__inner">
+            <h1 class="hero-wide__title">Find your next stay</h1>
+            <p class="hero-wide__sub">Search low prices on hotels, homes and much more...</p>
+
+            <form class="hero-wide__search" method="get" asp-controller="Explore" asp-action="Index">
+                <div class="hero-wide__field">
+                    <label>Check-in</label>
+                    <input type="date" name="from" value="@DateVal(Model.Search.From)" />
+                </div>
+
+                <div class="hero-wide__field">
+                    <label>Check-out</label>
+                    <input type="date" name="to" value="@DateVal(Model.Search.To)" />
+                </div>
+
+                <div class="hero-wide__field">
+                    <label>Max price</label>
+                    <input type="number" name="maxPrice" min="0" step="1"
+                           placeholder="e.g. 2000"
+                           value="@(Model.Search.MaxPrice?.ToString(CultureInfo.InvariantCulture) ?? "")" />
+                </div>
+
+                <div class="hero-wide__field">
+                    <label>Stars</label>
+                    <select name="stars">
+                        <option value="" selected="@(Model.Search.Stars == null)">Any</option>
+                        <option value="3" selected="@(Model.Search.Stars == 3)">3 ★</option>
+                        <option value="4" selected="@(Model.Search.Stars == 4)">4 ★</option>
+                        <option value="5" selected="@(Model.Search.Stars == 5)">5 ★</option>
+                    </select>
+                </div>
+
+                <button class="hero-wide__btn" type="submit">Search</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ✅ HOT DEALS (under search / before destinations) -->
+    @if (hotDeals.Any())
+    {
+        <section class="destinations-wrap" style="padding-top:18px; padding-bottom:8px;">
+            <div class="hotdeals">
+                <div class="hotdeals__head">
+                    <div>
+                        <h2 class="hotdeals__title">🔥 Hot Deals</h2>
+                        <div class="hotdeals__sub">Limited-time discounts — book before they’re gone.</div>
+                    </div>
+                </div>
+
+                <div class="hotdeals__grid">
+                    @foreach (var t in hotDeals)
+                    {
+                        var oldP = OldPrice(t);
+                        var newP = NewPrice(t);
+                        var save = oldP - newP;
+
+                        <a class="trip-card hotcard"
+                           asp-controller="Explore"
+                           asp-action="Details"
+                           asp-route-id="@t.Id">
+
+                            <div class="trip-card__img">
+                                <img src="@t.MainImageUrl" alt="@t.Title"
+                                     onerror="this.onerror=null;this.src='/images/trips/default.jpg';" />
+
+                                <div class="trip-card__rating">⭐ @RatingFor(t.Id)</div>
+                                <div class="hotbadge">SALE 🔥</div>
+                            </div>
+
+                            <div class="trip-card__body">
+                                <div class="trip-card__name">@t.Title</div>
+                                <div class="trip-card__meta">@t.Country • @t.Destination • @t.Nights nights</div>
+
+                                <div class="trip-card__footer">
+                                    <div class="trip-card__price">
+                                        <span class="old-price">$@Money(oldP)</span>
+                                        <span class="new-price hot">$@Money(newP)</span>
+                                        <span class="fire">🔥</span>
+                                    </div>
+
+                                    <span class="save-pill">Save $@Money(save)</span>
+                                </div>
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <!-- ✅ Sections -->
+    <section class="destinations-wrap">
+        <div class="page-heading">
+            <div class="page-heading__icon">📍</div>
+            <div>
+                <h2 class="page-heading__title">Discover Destinations</h2>
+                <p class="page-heading__sub">Explore the world's most amazing places</p>
+            </div>
+        </div>
+
+        @foreach (var g in groups)
+        {
+            var key = g.Key;
+            var title = meta.ContainsKey(key) ? meta[key].Title : key;
+            var subtitle = meta.ContainsKey(key) ? meta[key].Subtitle : "";
+
+            <div class="category-section">
+                <h3 class="category-section__title">@title</h3>
+                @if (!string.IsNullOrWhiteSpace(subtitle))
+                {
+                    <p class="category-section__sub">@subtitle</p>
+                }
+
+                <div class="cards-grid">
+                    @foreach (var t in g)
+                    {
+                        var hasDisc = HasActiveDiscount(t);
+                        var oldP = OldPrice(t);
+                        var newP = NewPrice(t);
+
+                        <a class="trip-card"
+                           asp-controller="Explore"
+                           asp-action="Details"
+                           asp-route-id="@t.Id">
+
+                            <div class="trip-card__img">
+                                <img src="@t.MainImageUrl" alt="@t.Title"
+                                     onerror="this.onerror=null;this.src='/images/trips/default.jpg';" />
+                                <div class="trip-card__rating">⭐ @RatingFor(t.Id)</div>
+
+                                @if (hasDisc)
+                                {
+                                    <div class="hotbadge">SALE 🔥</div>
+                                }
+                            </div>
+
+                            <div class="trip-card__body">
+                                <div class="trip-card__name">@t.Destination</div>
+                                <div class="trip-card__meta">@t.Country • @t.Nights nights</div>
+                                <div class="trip-card__desc">@t.Description</div>
+
+                                <div class="trip-card__footer">
+                                    <div class="trip-card__price">
+                                        <span class="muted">From</span>
+
+                                        @if (hasDisc)
+                                        {
+                                            <span class="old-price">$@Money(oldP)</span>
+                                            <span class="new-price hot">$@Money(newP)</span>
+                                            <span class="fire">🔥</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="price">$@Money((decimal)t.FinalPrice)</span>
+                                        }
+                                    </div>
+
+                                    <span class="trip-card__btn">View / Book</span>
+                                </div>
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+
+</div>
+
+<style>
+    /* ===== Price style (old/new) ===== */
+    .old-price {
+        text-decoration: line-through;
+        opacity: .6;
+        margin: 0 8px;
+        font-size: 13px;
+        font-weight: 800;
+        color: #111;
+    }
+
+    .new-price {
+        font-weight: 900;
+        font-size: 16px;
+        color: #111;
+    }
+
+        .new-price.hot {
+            color: #e11d48; /* red */
+        }
+
+    .fire {
+        margin-left: 6px;
+        font-size: 14px;
+        vertical-align: middle;
+    }
+
+    /* ===== Hot deals layout ===== */
+    .hotdeals {
+        margin: 0 0 10px;
+    }
+
+    .hotdeals__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+
+    .hotdeals__title {
+        margin: 0;
+        font-weight: 900;
+        font-size: 26px;
+    }
+
+    .hotdeals__sub {
+        opacity: .75;
+        font-size: 13px;
+    }
+
+    .hotdeals__grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    @@media (max-width: 1100px) {
+        .hotdeals__grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 820px) {
+        .hotdeals__grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 520px) {
+        .hotdeals__grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* ===== Badge ===== */
+    .trip-card__img {
+        position: relative;
+    }
+
+    .hotbadge {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        background: rgba(255,255,255,.92);
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-weight: 900;
+        font-size: 12px;
+    }
+
+    /* ===== Save pill ===== */
+    .save-pill {
+        background: #111;
+        color: #fff;
+        padding: 8px 10px;
+        border-radius: 999px;
+        font-weight: 900;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    /* make hot cards slightly bordered */
+    .hotcard {
+        border: 1px solid #f3f4f6;
+    }
+</style>

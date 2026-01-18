@@ -1,0 +1,57 @@
+﻿@model List<TravelAgencyApp.Models.AdminNotification>
+@{
+    ViewData["Title"] = "Notifications";
+    int unread = (ViewBag.UnreadCount ?? 0);
+}
+
+<div class="container" style="max-width:1100px; padding-top:30px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+            <h2 style="font-weight:900; margin-bottom:4px;">Notifications</h2>
+            <div class="text-muted">Unread: <b>@unread</b></div>
+        </div>
+        <a class="btn btn-outline-dark" href="/Admin/Dashboard">← Back</a>
+    </div>
+
+    <div class="mt-3" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <form method="post" action="/Admin/MarkAllNotificationsRead">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-dark" type="submit">Mark all as read</button>
+        </form>
+    </div>
+
+    <div class="mt-4">
+        @foreach (var n in Model)
+        {
+            <div class="card p-3 mb-2">
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:start;">
+                    <div>
+                        <div style="font-weight:800;">
+                            @n.Type
+                            @if (!n.IsRead)
+                            {
+                                <span class="badge bg-warning text-dark ms-2">NEW</span>
+                            }
+                        </div>
+                        <div class="text-muted" style="font-size:13px;">@n.CreatedAt</div>
+
+                        <div class="mt-2">@n.Message</div>
+
+                        <div class="text-muted mt-1" style="font-size:13px;">
+                            TripId: @(n.TripPackageId?.ToString() ?? "-") | User: @n.UserEmail
+                        </div>
+                    </div>
+
+                    @if (!n.IsRead)
+                    {
+                        <form method="post" action="/Admin/MarkNotificationRead">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@n.Id" />
+                            <button class="btn btn-outline-success btn-sm">Mark read</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

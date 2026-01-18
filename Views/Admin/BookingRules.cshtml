@@ -1,0 +1,40 @@
+﻿@model TravelAgencyApp.Models.BookingRule
+@{
+    ViewData["Title"] = "Booking Rules";
+}
+
+<div class="container" style="max-width:900px; padding-top:30px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-weight:900;">Booking Rules</h2>
+        <a class="btn btn-outline-dark" href="/Admin/Dashboard">← Back</a>
+    </div>
+
+    @if (TempData["ok"] != null)
+    {
+        <div class="alert alert-success mt-3">@TempData["ok"]</div>
+    }
+
+    <form method="post" asp-action="BookingRules" class="card mt-3 p-4">
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" asp-for="Id" />
+
+        <div class="mb-3">
+            <label class="form-label">Latest booking allowed (days before trip start)</label>
+            <input class="form-control" asp-for="LatestBookingDaysBeforeStart" />
+            <small class="text-muted">Example: 2 = user must book at least 2 days before start date.</small>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Cancellation allowed until (days before start)</label>
+            <input class="form-control" asp-for="CancellationAllowedDaysBeforeStart" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Reminder days before trip</label>
+            <input class="form-control" asp-for="ReminderDaysBeforeStart" />
+        </div>
+
+        <button class="btn btn-dark">Save Rules</button>
+    </form>
+</div>

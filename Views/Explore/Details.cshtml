@@ -1,0 +1,771 @@
+﻿@model TravelAgencyApp.Models.TripPackage
+
+@{
+    ViewData["Title"] = "Details";
+
+    var returnUrl = Context.Request.Query["returnUrl"].ToString();
+    if (string.IsNullOrWhiteSpace(returnUrl))
+        returnUrl = Url.Action("Index", "Explore") ?? "/Explore";
+
+    string Img(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return "/images/trips/default.jpg";
+
+        url = url.Trim();
+        if (!url.StartsWith("/"))
+            url = "/images/trips/" + url;
+
+        return url.Replace(" ", "%20");
+    }
+
+    var gallery = new List<string>();
+
+    if (!string.IsNullOrWhiteSpace(Model.GalleryImagesCsv))
+    {
+        var parts = Model.GalleryImagesCsv
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        foreach (var p in parts)
+        {
+            var fixedUrl = Img(p);
+            if (!gallery.Contains(fixedUrl))
+                gallery.Add(fixedUrl);
+        }
+    }
+
+    var main = Img(Model.MainImageUrl);
+    if (!gallery.Contains(main))
+        gallery.Insert(0, main);
+
+    var cityLine = $"{Model.Country} – {Model.Destination}";
+    var stars = 4;
+
+    var today = DateTime.Today;
+
+    var hasDisc =
+        Model.DiscountPrice.HasValue &&
+        Model.DiscountUntil.HasValue &&
+        Model.DiscountUntil.Value.Date >= today;
+
+    var oldPrice = (Model.OldPrice ?? Model.PricePerPerson);
+    var price = Model.FinalPrice;
+
+    var rooms = Model.AvailableRooms;
+    var isPast = Model.StartDate.Date < today;
+    var canBook = (rooms > 0) && !isPast;
+
+    var reviews = ViewBag.Reviews as List<TravelAgencyApp.Models.TripReview> ?? new List<TravelAgencyApp.Models.TripReview>();
+    var reviewCount = (int)(ViewBag.ReviewCount ?? 0);
+    var avgRating = (double)(ViewBag.AvgRating ?? 0.0);
+
+    string StarsText(int r)
+    {
+        var rr = Math.Clamp(r, 0, 5);
+        return new string('★', rr) + new string('☆', 5 - rr);
+    }
+}
+
+<div class="trip-details">
+
+    <div class="trip-details__top">
+        <div class="trip-details__head">
+            <h1 class="trip-details__title">🏨 @Model.Title</h1>
+
+            <div class="trip-details__sub">
+                <span>@cityLine</span>
+                <span class="dot">•</span>
+                <span>@stars <span class="star">★</span></span>
+                <span class="dot">•</span>
+
+                @if (hasDisc)
+                {
+                    <span class="price">
+                        <span class="oldP">$@oldPrice</span>
+                        <span class="newP">$@price</span>
+                        <span class="fire">🔥</span>
+                    </span>
+                }
+                else
+                {
+                    <span class="price">$@price</span>
+                }
+            </div>
+        </div>
+
+        <a class="trip-details__back" href="@returnUrl">← Back</a>
+    </div>
+
+    @if (TempData["ok"] != null)
+    {
+        <div class="alert alert-success mt-2">@TempData["ok"]</div>
+    }
+    @if (TempData["err"] != null)
+    {
+        <div class="alert alert-danger mt-2">@TempData["err"]</div>
+    }
+
+    @if (isPast)
+    {
+        <div class="alert alert-warning mt-2">
+            This trip has already started/ended, so booking is disabled.
+        </div>
+    }
+
+    <div class="trip-details__grid">
+
+        <!-- LEFT COLUMN -->
+        <div class="left-col">
+
+            <!-- Gallery -->
+            <div class="trip-details__card">
+                <div class="trip-details__mainimg">
+                    <img id="mainPhoto"
+                         src="@gallery.FirstOrDefault()"
+                         alt="@Model.Title"
+                         onerror="this.onerror=null;this.src='/images/trips/default.jpg';" />
+                </div>
+
+                <div class="trip-details__thumbs">
+                    @foreach (var g in gallery)
+                    {
+                        <button type="button" class="thumb" onclick="setMainPhoto('@g')">
+                            <img src="@g" alt="thumb"
+                                 onerror="this.onerror=null;this.src='/images/trips/default.jpg';" />
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Description + Booking under images -->
+            <div class="trip-details__card mt-3">
+                <div class="trip-details__info">
+
+                    <h3 class="info__title">Hotel Description</h3>
+
+                    <div class="info__descText">
+                        @(string.IsNullOrWhiteSpace(Model.Description) ? "No description yet." : Model.Description)
+                    </div>
+
+                    <div class="sep"></div>
+
+                    <div class="bookbox">
+                        <div class="bookbox__title">Booking</div>
+
+                        <div class="info__row"><b>Dates:</b> <span>@Model.StartDate.ToShortDateString() - @Model.EndDate.ToShortDateString()</span></div>
+                        <div class="info__row"><b>Nights:</b> <span>@Model.Nights</span></div>
+
+                        <div class="info__row">
+                            <b>Available Rooms:</b>
+                            @if (rooms > 0)
+                            {
+                                <span class="badge bg-success">@rooms</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">0 (Fully booked)</span>
+                            }
+                        </div>
+
+                        <div class="info__row">
+                            <b>Price:</b>
+                            <span>
+                                @if (hasDisc)
+                                {
+                                    <span class="oldP">$@oldPrice</span>
+                                    <span class="newP">$@price</span>
+                                    <span class="fire">🔥</span>
+                                    <span style="margin-left:8px; font-size:12px; opacity:.7;">
+                                        (Until @Model.DiscountUntil?.ToString("dd/MM/yyyy"))
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span style="font-weight:900;">$@price</span>
+                                }
+                            </span>
+                        </div>
+
+                        @if (isPast)
+                        {
+                            <div class="alert alert-secondary mt-2" style="margin-bottom:10px;">
+                                Booking is disabled because the trip date has passed.
+                            </div>
+
+                            <button class="bookbox__btn" disabled style="opacity:.6; cursor:not-allowed;">
+                                Booking Closed
+                            </button>
+                        }
+                        else if (canBook)
+                        {
+                            <div style="font-size:14px; opacity:.85;">
+                                Rooms are available. Click below to proceed to payment.
+                            </div>
+
+                            <a class="bookbox__btn" style="display:block; text-align:center; text-decoration:none;"
+                               asp-controller="Bookings" asp-action="Checkout" asp-route-tripId="@Model.Id">
+                                Book Now (Go to Payment)
+                            </a>
+
+                            <!-- Add to Shopping Cart button -->
+                            <form asp-controller="Cart" asp-action="Add" method="post" style="margin-top:10px;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="tripId" value="@Model.Id" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                <button type="submit" class="bookbox__btn" style="background:#111;">
+                                    Add to Shopping Cart
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning mt-2" style="margin-bottom:10px;">
+                                Fully booked. You can join the waiting list.
+                            </div>
+
+                            <form asp-controller="Explore" asp-action="JoinWaitingList" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="tripId" value="@Model.Id" />
+                                <button type="submit" class="bookbox__btn" style="background:#111;">
+                                    Join Waiting List
+                                </button>
+                            </form>
+
+                            <!-- Add to Shopping Cart (optional) even if fully booked -->
+                            <form asp-controller="Cart" asp-action="Add" method="post" style="margin-top:10px;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="tripId" value="@Model.Id" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                <button type="submit" class="bookbox__btn" style="background:#111;">
+                                    Add to Shopping Cart
+                                </button>
+                            </form>
+                        }
+                    </div>
+
+                    <div class="actions">
+                        <a class="actions__ghost" href="@Url.Action("Index","Explore")">More trips</a>
+                        <button type="button" class="actions__solid" onclick="document.querySelector('.bookbox')?.scrollIntoView({behavior:'smooth'});">
+                            View/Book
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="right-col">
+
+            <!-- Trip Info -->
+            <div class="trip-details__card">
+                <div class="trip-details__info">
+                    <h3 class="info__title">Trip Information</h3>
+
+                    <div class="info__row"><b>City:</b> <span>@cityLine</span></div>
+                    <div class="info__row"><b>Stars:</b> <span>@stars ★</span></div>
+
+                    @if (Model.MinAge.HasValue && Model.MinAge.Value > 0)
+                    {
+                        <div class="info__row"><b>Min Age:</b> <span>@Model.MinAge</span></div>
+                    }
+                </div>
+            </div>
+
+            <!-- Guest Feedback -->
+            <div class="trip-details__card mt-3">
+                <div class="reviews">
+                    <div class="reviews__head">
+                        <div>
+                            <div class="reviews__title">Guest Feedback</div>
+                            <div class="reviews__sub">Ratings and reviews for this stay</div>
+                        </div>
+
+                        <div class="reviews__score">
+                            <div class="reviews__scoreNum">@(avgRating > 0 ? avgRating.ToString("0.0") : "—")</div>
+                            <div class="reviews__stars">
+                                @{
+                                    var starsRounded = (int)Math.Round(avgRating, MidpointRounding.AwayFromZero);
+                                }
+                                <span class="starsText">@StarsText(starsRounded)</span>
+                            </div>
+                            <div class="reviews__count">@reviewCount review(s)</div>
+                        </div>
+                    </div>
+
+                    <div class="reviews__list">
+                        @if (reviews.Count == 0)
+                        {
+                            <div class="mutedBox">No reviews yet. Be the first to review!</div>
+                        }
+                        else
+                        {
+                            foreach (var r in reviews.Take(6))
+                            {
+                                <div class="reviewItem">
+                                    <div class="reviewItem__top">
+                                        <div class="reviewItem__name">@r.Name</div>
+                                        <div class="reviewItem__meta">
+                                            <span class="starsSmall">@StarsText(r.Rating)</span>
+                                            <span class="date">@r.CreatedAt.ToString("dd/MM/yyyy")</span>
+                                        </div>
+                                    </div>
+                                    <div class="reviewItem__text">@r.Comment</div>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <div class="reviews__form">
+                        <div class="formTitle">Add your review</div>
+
+                        <form asp-action="AddReview" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tripId" value="@Model.Id" />
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                            <div class="formRow">
+                                <div class="field">
+                                    <label>Your name</label>
+                                    <input name="name" type="text" placeholder="e.g. Ruba" maxlength="60" required />
+                                </div>
+
+                                <div class="field">
+                                    <label>Rating</label>
+                                    <select name="rating" required>
+                                        <option value="5">5 ★</option>
+                                        <option value="4">4 ★</option>
+                                        <option value="3">3 ★</option>
+                                        <option value="2">2 ★</option>
+                                        <option value="1">1 ★</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label>Comment</label>
+                                <textarea name="comment" rows="3" placeholder="Write your experience..." maxlength="500" required></textarea>
+                            </div>
+
+                            <button class="submitBtn" type="submit">Submit Review</button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function setMainPhoto(url) {
+        const img = document.getElementById("mainPhoto");
+        if (!img) return;
+        img.src = url;
+    }
+</script>
+
+<style>
+    .oldP {
+        text-decoration: line-through;
+        opacity: .65;
+        font-weight: 800;
+        margin-right: 8px;
+    }
+
+    .newP {
+        color: #e11d48;
+        font-weight: 900;
+        margin-left: 2px;
+    }
+
+    .fire {
+        margin-left: 6px;
+        font-size: 16px;
+        vertical-align: middle;
+    }
+
+    .trip-details {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px 16px 50px;
+    }
+
+    .trip-details__top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+
+    .trip-details__title {
+        margin: 0;
+        font-weight: 900;
+        font-size: 44px;
+        letter-spacing: -.5px;
+        line-height: 1.1;
+    }
+
+    .trip-details__sub {
+        margin-top: 6px;
+        font-size: 14px;
+        opacity: .9;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+        .trip-details__sub .dot {
+            opacity: .6;
+        }
+
+        .trip-details__sub .star {
+            color: #f5b301;
+        }
+
+        .trip-details__sub .price {
+            font-weight: 900;
+        }
+
+    .trip-details__back {
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        padding: 10px 14px;
+        border-radius: 12px;
+        text-decoration: none;
+        color: #111;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    .trip-details__grid {
+        display: grid;
+        grid-template-columns: 1.6fr 1fr;
+        gap: 18px;
+        align-items: start;
+    }
+
+    .left-col, .right-col {
+        min-width: 0;
+    }
+
+    @@media (max-width: 950px) {
+        .trip-details__grid
+
+    {
+        grid-template-columns: 1fr;
+    }
+
+    .trip-details__title {
+        font-size: 34px;
+    }
+
+    }
+
+    .trip-details__card {
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(0,0,0,.10);
+    }
+
+    .mt-3 {
+        margin-top: 14px;
+    }
+
+    .trip-details__mainimg {
+        height: 420px;
+        background: #f3f4f6;
+    }
+
+        .trip-details__mainimg img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+    .trip-details__thumbs {
+        display: flex;
+        gap: 10px;
+        padding: 12px;
+        overflow: auto;
+        border-top: 1px solid #f1f1f1;
+        background: #fff;
+    }
+
+    .thumb {
+        width: 110px;
+        height: 70px;
+        border-radius: 14px;
+        border: 1px solid #eee;
+        overflow: hidden;
+        flex: 0 0 auto;
+        padding: 0;
+        background: #fff;
+        cursor: pointer;
+    }
+
+        .thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+    .trip-details__info {
+        padding: 18px;
+    }
+
+    .info__title {
+        margin: 0 0 12px;
+        font-weight: 900;
+        font-size: 22px;
+    }
+
+    .info__row {
+        display: flex;
+        gap: 10px;
+        margin: 10px 0;
+        font-size: 14px;
+    }
+
+        .info__row b {
+            min-width: 140px;
+        }
+
+    .sep {
+        height: 1px;
+        background: #eee;
+        margin: 14px 0;
+    }
+
+    .info__descText {
+        opacity: .92;
+        line-height: 1.7;
+        font-size: 14px;
+    }
+
+    .bookbox {
+        margin-top: 14px;
+        padding: 14px;
+        border: 1px solid #eee;
+        border-radius: 16px;
+        background: #fafafa;
+    }
+
+    .bookbox__title {
+        font-weight: 900;
+        margin-bottom: 10px;
+    }
+
+    .bookbox__btn {
+        width: 100%;
+        margin-top: 10px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: none;
+        background: #1677ff;
+        color: #fff;
+        font-weight: 900;
+        cursor: pointer;
+    }
+
+    .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+    }
+
+    .actions__ghost {
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 1px solid #ddd;
+        background: #fff;
+        font-weight: 900;
+        color: #111;
+        text-decoration: none;
+    }
+
+    .actions__solid {
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 1px solid #111;
+        background: #111;
+        font-weight: 900;
+        color: #fff;
+        cursor: pointer;
+    }
+
+    /* Reviews */
+    .reviews {
+        padding: 18px;
+    }
+
+    .reviews__head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+
+    .reviews__title {
+        font-weight: 900;
+        font-size: 20px;
+    }
+
+    .reviews__sub {
+        opacity: .7;
+        font-size: 12px;
+    }
+
+    .reviews__score {
+        border: 1px solid #eee;
+        border-radius: 18px;
+        padding: 12px 14px;
+        min-width: 160px;
+        text-align: center;
+        background: #fff;
+    }
+
+    .reviews__scoreNum {
+        font-weight: 900;
+        font-size: 34px;
+        line-height: 1;
+    }
+
+    .starsText {
+        letter-spacing: 1px;
+        color: #f5b301;
+        font-size: 14px;
+    }
+
+    .reviews__count {
+        opacity: .7;
+        font-size: 12px;
+        margin-top: 6px;
+    }
+
+    .reviews__list {
+        display: grid;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .mutedBox {
+        border: 1px dashed #ddd;
+        border-radius: 14px;
+        padding: 12px;
+        opacity: .75;
+        background: #fafafa;
+    }
+
+    .reviewItem {
+        border: 1px solid #eee;
+        border-radius: 14px;
+        padding: 12px;
+        background: #fff;
+    }
+
+    .reviewItem__top {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+
+    .reviewItem__name {
+        font-weight: 900;
+    }
+
+    .reviewItem__meta {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .starsSmall {
+        color: #f5b301;
+        font-size: 12px;
+        letter-spacing: 1px;
+    }
+
+    .date {
+        opacity: .65;
+        font-size: 12px;
+    }
+
+    .reviewItem__text {
+        opacity: .9;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .reviews__form {
+        margin-top: 14px;
+        border-top: 1px solid #eee;
+        padding-top: 14px;
+    }
+
+    .formTitle {
+        font-weight: 900;
+        margin-bottom: 10px;
+    }
+
+    .formRow {
+        display: grid;
+        grid-template-columns: 1.4fr .9fr;
+        gap: 10px;
+    }
+
+    @@media (max-width: 520px) {
+        .formRow
+
+    {
+        grid-template-columns: 1fr;
+    }
+
+    }
+
+    .field {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+
+        .field label {
+            font-size: 12px;
+            opacity: .8;
+            font-weight: 700;
+        }
+
+        .field input, .field select, .field textarea {
+            width: 100%;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 10px 12px;
+            outline: none;
+        }
+
+    .submitBtn {
+        width: 100%;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 14px;
+        background: #111;
+        color: #fff;
+        font-weight: 900;
+        cursor: pointer;
+    }
+</style>

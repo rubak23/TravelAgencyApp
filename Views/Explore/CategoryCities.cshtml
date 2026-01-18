@@ -1,0 +1,294 @@
+﻿@model IEnumerable<TravelAgencyApp.Models.City>
+@{
+    ViewData["Title"] = $"{ViewBag.Category}";
+
+    string ImgAny(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return "/images/trips/default.jpg";
+
+        url = url.Trim();
+        if (!url.StartsWith("/")) url = "/" + url;
+        return url.Replace(" ", "%20");
+    }
+
+    var category = (ViewBag.Category as string) ?? "";
+    var cities = Model?.ToList() ?? new List<TravelAgencyApp.Models.City>();
+    var firstId = cities.FirstOrDefault()?.Id ?? 0;
+}
+
+<style>
+    .wrap-cc {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 18px 16px 40px;
+    }
+
+    .cc-title {
+        font-weight: 900;
+        font-size: 44px;
+        margin: 18px 0 12px;
+        letter-spacing: .2px;
+    }
+
+    /* city tabs row */
+    .cc-tabs {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin: 12px 0 18px;
+    }
+
+    .cc-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: #f6f6f6;
+        border: 1px solid #e9e9e9;
+        text-decoration: none;
+        color: #111;
+        font-weight: 900;
+        box-shadow: 0 10px 22px rgba(0,0,0,.06);
+        cursor: pointer;
+        user-select: none;
+        transition: .15s ease;
+    }
+
+        .cc-tab:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 26px rgba(0,0,0,.10);
+        }
+
+        .cc-tab.active {
+            background: #111;
+            border-color: #111;
+            color: #fff;
+        }
+
+        .cc-tab img {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 2px solid rgba(255,255,255,.7);
+            background: #eee;
+        }
+
+        .cc-tab .sub {
+            font-size: 12px;
+            opacity: .75;
+            font-weight: 700;
+            margin-top: -2px;
+        }
+
+        .cc-tab.active .sub {
+            opacity: .85;
+        }
+
+    /* big panel */
+    .cc-panel {
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1px solid #eee;
+        box-shadow: 0 18px 48px rgba(0,0,0,.10);
+        background: #fff;
+        min-height: 380px;
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 0;
+    }
+
+    @@media (max-width: 900px) {
+        .cc-panel {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .cc-panel-left {
+        position: relative;
+        background: #f3f4f6;
+        min-height: 320px;
+    }
+
+        .cc-panel-left img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+    .cc-panel-right {
+        padding: 22px;
+    }
+
+    .cc-cityname {
+        font-weight: 900;
+        font-size: 28px;
+        margin: 0 0 6px;
+    }
+
+    .cc-country {
+        font-weight: 800;
+        opacity: .85;
+        margin-bottom: 14px;
+    }
+
+    .cc-desc {
+        font-size: 14px;
+        line-height: 1.7;
+        opacity: .9;
+        margin: 0 0 18px;
+    }
+
+    .cc-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+    }
+
+    .btn-dark {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: #111;
+        color: #fff;
+        text-decoration: none;
+        font-weight: 900;
+        border: 1px solid #111;
+    }
+
+    .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: #fff;
+        color: #111;
+        text-decoration: none;
+        font-weight: 900;
+        border: 1px solid #ddd;
+    }
+</style>
+
+<div class="wrap-cc">
+
+    <div class="cc-title">@category</div>
+
+    @if (!cities.Any())
+    {
+        <div class="alert alert-info">No cities found for this category.</div>
+    }
+    else
+    {
+        <!-- Tabs -->
+        <div class="cc-tabs">
+            @foreach (var c in cities)
+            {
+                <div class="cc-tab" data-city-id="@c.Id"
+                     data-name="@c.Name"
+                     data-country="@c.Country"
+                     data-desc="@c.ShortDescription"
+                     data-img="@ImgAny(c.ImageUrl)">
+                    <img src="@ImgAny(c.ImageUrl)" alt="@c.Name"
+                         onerror="this.onerror=null;this.src='/images/trips/default.jpg';" />
+                    <div style="min-width:0;">
+                        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;">
+                            @c.Name
+                        </div>
+                        <div class="sub">@c.Country</div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Big panel -->
+        <div class="cc-panel" id="cityPanel">
+            <div class="cc-panel-left">
+                <img id="panelImg" src="@ImgAny(cities.First().ImageUrl)" alt="City image"
+                     onerror="this.onerror=null;this.src='/images/trips/default.jpg';" />
+            </div>
+
+            <div class="cc-panel-right">
+                <div class="cc-cityname" id="panelName">@cities.First().Name</div>
+                <div class="cc-country" id="panelCountry">@cities.First().Country</div>
+                <div class="cc-desc" id="panelDesc">@cities.First().ShortDescription</div>
+
+                <div class="cc-actions">
+                    <!-- This button will be updated by JS -->
+                    <a class="btn-dark" id="btnGo" href="#">
+                        View / Book
+                    </a>
+
+                    <!-- optional: go to hotels list for city -->
+                    <a class="btn-outline" id="btnHotels" href="@Url.Action("City","Explore", new { id = cities.First().Id })">
+                        Hotels list
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            (function () {
+                const tabs = Array.from(document.querySelectorAll(".cc-tab"));
+                const panelImg = document.getElementById("panelImg");
+                const panelName = document.getElementById("panelName");
+                const panelCountry = document.getElementById("panelCountry");
+                const panelDesc = document.getElementById("panelDesc");
+                const btnGo = document.getElementById("btnGo");
+                const btnHotels = document.getElementById("btnHotels");
+
+                // server-side helper: build URLs
+                function urlDetails(tripId) {
+                    return '@Url.Action("Details", "Explore", new { id = 0 })'.replace("id=0", "id=" + tripId);
+                }
+                function urlCity(cityId) {
+                    return '@Url.Action("City", "Explore", new { id = 0 })'.replace("id=0", "id=" + cityId);
+                }
+
+                // We can't know tripId from City table directly (no relation),
+                // so we use a simple convention: TripPackage.Destination == City.Name
+                // We'll call a tiny endpoint using existing Explore/Index search? (safe fallback)
+                // But to keep it 100% safe and no extra endpoints:
+                // btnGo will go to Explore/Index filtered by destination, and user clicks the trip.
+                // If you already did direct matching in controller before, tell me and I'll wire it.
+                function urlSearchByDestination(cityName) {
+                    return '@Url.Action("Index", "Explore")' + '?destination=' + encodeURIComponent(cityName);
+                }
+
+                function activateTab(tab) {
+                    tabs.forEach(t => t.classList.remove("active"));
+                    tab.classList.add("active");
+
+                    const cityId = tab.getAttribute("data-city-id");
+                    const name = tab.getAttribute("data-name") || "";
+                    const country = tab.getAttribute("data-country") || "";
+                    const desc = tab.getAttribute("data-desc") || "";
+                    const img = tab.getAttribute("data-img") || "/images/trips/default.jpg";
+
+                    panelImg.src = img;
+                    panelName.textContent = name;
+                    panelCountry.textContent = country;
+                    panelDesc.textContent = desc;
+
+                    // main action: open trips filtered by destination (then user picks/book)
+                    btnGo.href = urlSearchByDestination(name);
+
+                    // hotels fallback
+                    btnHotels.href = urlCity(cityId);
+                }
+
+                // init: first active
+                if (tabs.length) activateTab(tabs[0]);
+
+                // clicks
+                tabs.forEach(tab => tab.addEventListener("click", () => activateTab(tab)));
+            })();
+        </script>
+    }
+</div>

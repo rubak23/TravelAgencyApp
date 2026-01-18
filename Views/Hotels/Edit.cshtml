@@ -1,0 +1,133 @@
+﻿@model TravelAgencyApp.Models.Hotel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Edit Hotel";
+}
+
+<div class="container" style="max-width:900px; margin-top:28px;">
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px;">
+        <div>
+            <h2 style="font-weight:900; margin:0;">✏️ Edit Hotel</h2>
+            <div style="opacity:.75; margin-top:6px;">Admin Panel • Update hotel details</div>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-dark">← Back</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <div class="card shadow-sm" style="border-radius:16px;">
+        <div class="card-body" style="padding:18px;">
+
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="ImageUrl" />
+
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+
+                    <!-- City -->
+                    <div class="col-md-6">
+                        <label class="form-label">City</label>
+                        <select asp-for="CityId" class="form-select" asp-items="ViewBag.Cities">
+                            <option value="">-- Select City --</option>
+                        </select>
+                        <span asp-validation-for="CityId" class="text-danger"></span>
+                    </div>
+
+                    <!-- Stars -->
+                    <div class="col-md-3">
+                        <label class="form-label">Stars</label>
+                        <select asp-for="Stars" class="form-select">
+                            <option value="1">1 ⭐</option>
+                            <option value="2">2 ⭐</option>
+                            <option value="3">3 ⭐</option>
+                            <option value="4">4 ⭐</option>
+                            <option value="5">5 ⭐</option>
+                        </select>
+                        <span asp-validation-for="Stars" class="text-danger"></span>
+                    </div>
+
+                    <!-- Rooms -->
+                    <div class="col-md-3">
+                        <label class="form-label">Available Rooms</label>
+                        <input asp-for="AvailableRooms" class="form-control" />
+                        <span asp-validation-for="AvailableRooms" class="text-danger"></span>
+                    </div>
+
+                    <!-- Name -->
+                    <div class="col-md-6">
+                        <label class="form-label">Hotel Name</label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+
+                    <!-- Price -->
+                    <div class="col-md-6">
+                        <label class="form-label">Price / Night ($)</label>
+                        <input asp-for="PricePerNight" class="form-control" />
+                        <span asp-validation-for="PricePerNight" class="text-danger"></span>
+                    </div>
+
+                    <!-- LocationText -->
+                    <div class="col-md-12">
+                        <label class="form-label">Location</label>
+                        <input asp-for="LocationText" class="form-control" />
+                        <span asp-validation-for="LocationText" class="text-danger"></span>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="col-md-12">
+                        <label class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <!-- Current Image -->
+                    <div class="col-md-12">
+                        <label class="form-label">Current Image</label>
+                        <div style="display:flex; gap:14px; align-items:center;">
+                            <img src="@Model.ImageUrl"
+                                 alt="Hotel image"
+                                 style="width:140px; height:100px; object-fit:cover; border-radius:12px; border:1px solid #eee;"
+                                 onerror="this.onerror=null;this.src='/images/hotels/default.jpg';" />
+                            <div style="font-size:13px; opacity:.8;">
+                                If you upload a new image, the old one will be replaced.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Replace Image -->
+                    <div class="col-md-12">
+                        <label class="form-label">Replace Image (optional)</label>
+                        <input type="file" name="MainImage" class="form-control" accept="image/*" />
+                        <div style="font-size:12px; opacity:.75; margin-top:6px;">
+                            Leave it empty to keep the current image.
+                        </div>
+                    </div>
+
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:18px;">
+                    <button type="submit" class="btn btn-primary" style="min-width:160px;">
+                        Save Changes
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

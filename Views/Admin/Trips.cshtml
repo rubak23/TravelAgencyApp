@@ -1,0 +1,105 @@
+﻿@model IEnumerable<TravelAgencyApp.Models.TripPackage>
+
+@{
+    ViewData["Title"] = "Manage Trips";
+}
+
+<div class="container" style="max-width:1200px; padding:24px 12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+            <h2 style="font-weight:900; margin:0;">Manage Trips</h2>
+            <div style="opacity:.7;">Create / Edit / Delete / Visibility / Discounts</div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a class="btn btn-outline-dark" asp-controller="Admin" asp-action="Dashboard">← Dashboard</a>
+            <a class="btn btn-dark" asp-controller="Admin" asp-action="CreateTrip">+ New Trip</a>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:16px; border-radius:18px; overflow:hidden;">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Title</th>
+                        <th>Country</th>
+                        <th>Destination</th>
+                        <th>Category</th>
+                        <th>Dates</th>
+                        <th>Price</th>
+                        <th>Visible</th>
+                        <th style="width:240px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model)
+                    {
+                        var hasDisc = t.DiscountPrice.HasValue
+                        && t.DiscountUntil.HasValue
+                        && t.DiscountUntil.Value.Date >= DateTime.Today;
+
+                        <tr>
+                            <td style="font-weight:800;">@t.Title</td>
+                            <td>@t.Country</td>
+                            <td>@t.Destination</td>
+                            <td><span class="badge bg-secondary">@t.Category</span></td>
+                            <td style="font-size:13px;">
+                                @t.StartDate.ToString("dd/MM/yyyy") → @t.EndDate.ToString("dd/MM/yyyy")
+                            </td>
+
+                            <td style="font-weight:900;">
+                                @if (hasDisc)
+                                {
+                                    var oldPrice = t.OldPrice ?? t.PricePerPerson;  // safety
+                                    <div>
+                                        <span style="text-decoration:line-through; opacity:.6;">$@oldPrice</span>
+                                        <span style="color:#d11; margin-left:8px;">$@t.DiscountPrice</span>
+                                    </div>
+                                    <div style="font-size:12px; opacity:.7;">Until: @t.DiscountUntil?.ToString("dd/MM/yyyy")</div>
+                                }
+                                else
+                                {
+                                    <span>$@t.PricePerPerson</span>
+                                }
+                            </td>
+
+                            <td>
+                                <span class="badge @(t.IsVisible ? "bg-success" : "bg-danger")">
+                                    @(t.IsVisible ? "YES" : "NO")
+                                </span>
+                            </td>
+
+                            <td>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <a class="btn btn-sm btn-outline-dark"
+                                       asp-controller="Explore" asp-action="Details" asp-route-id="@t.Id">
+                                        Preview
+                                    </a>
+
+                                    <a class="btn btn-sm btn-primary"
+                                       asp-controller="Admin" asp-action="EditTrip" asp-route-id="@t.Id">
+                                        Edit
+                                    </a>
+
+                                    <a class="btn btn-sm btn-danger"
+                                       asp-controller="Admin" asp-action="DeleteTrip" asp-route-id="@t.Id">
+                                        Delete
+                                    </a>
+
+                                    <!-- ✅ FIXED: correct action name -->
+                                    <form asp-controller="Admin" asp-action="ToggleVisibility" asp-route-id="@t.Id" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit">
+                                            @(t.IsVisible ? "Hide" : "Show")
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

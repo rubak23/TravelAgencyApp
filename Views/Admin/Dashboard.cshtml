@@ -1,0 +1,88 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+    int total = (int)(ViewBag.TotalTrips ?? 0);
+    int visible = (int)(ViewBag.VisibleTrips ?? 0);
+    int discounts = (int)(ViewBag.ActiveDiscounts ?? 0);
+}
+
+<div class="container" style="max-width:1200px; padding:28px 12px;">
+
+    <h1 style="font-weight:900; margin-bottom:6px;">Admin Dashboard</h1>
+    <div style="color:#6b7280; margin-bottom:18px;">Manage your trip packages (add/edit/delete, visibility, discounts)</div>
+
+    <!-- Quick links -->
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+        <a href="/Admin/Users" class="btn btn-primary">Manage Users →</a>
+        <a href="/Admin/BookingRules" class="btn btn-outline-dark">Booking Rules</a>
+        <a href="/Admin/WaitingList" class="btn btn-outline-dark">Waiting List</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:18px;">
+        <div style="border:1px solid #eee; border-radius:14px; padding:16px; background:#fff;">
+            <div style="color:#6b7280; font-weight:700;">Total Trips</div>
+            <div style="font-size:34px; font-weight:900;">@total</div>
+        </div>
+
+        <div style="border:1px solid #eee; border-radius:14px; padding:16px; background:#fff;">
+            <div style="color:#6b7280; font-weight:700;">Visible Trips</div>
+            <div style="font-size:34px; font-weight:900;">@visible</div>
+        </div>
+
+        <div style="border:1px solid #eee; border-radius:14px; padding:16px; background:#fff;">
+            <div style="color:#6b7280; font-weight:700;">Active Discounts</div>
+            <div style="font-size:34px; font-weight:900;">@discounts</div>
+        </div>
+    </div>
+
+    <!-- Main cards -->
+    <div class="main-grid" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start;">
+
+        <div style="border:1px solid #eee; border-radius:16px; padding:18px; background:#fff; box-shadow:0 10px 25px rgba(0,0,0,.06);">
+            <div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
+                <div style="width:44px; height:44px; border-radius:12px; background:#e9f2ff; display:flex; align-items:center; justify-content:center; font-size:22px;">✈️</div>
+                <div>
+                    <div style="font-weight:900; font-size:18px;">Trip Packages</div>
+                    <div style="color:#6b7280; font-size:13px;">Add / edit / delete trips + visibility + discounts</div>
+                </div>
+            </div>
+
+            <div style="color:#374151; font-size:14px; line-height:1.5; margin:10px 0 16px;">
+                Manage all travel packages including destination, dates, price, available rooms, images and discount period.
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <a class="btn btn-primary" href="@Url.Action("Trips","Admin")" style="font-weight:900;">
+                    Manage Trips →
+                </a>
+                <a class="btn btn-outline-dark" href="@Url.Action("CreateTrip","Admin")" style="font-weight:900;">
+                    + New Trip
+                </a>
+            </div>
+        </div>
+
+        <div style="border:1px solid #eee; border-radius:16px; padding:18px; background:#fff;">
+            <div style="font-weight:900; margin-bottom:8px;">✅ Admin Features Status</div>
+            <ul style="margin:0; padding-left:18px; color:#374151;">
+                <li>Add / Remove travel packages</li>
+                <li>Package details (destination, dates, price, rooms, images)</li>
+                <li>Manage visibility (show/hide)</li>
+                <li>Manage prices and limited discounts</li>
+                <li>Waiting list / booking rules: <span style="color:#6b7280;">(later)</span></li>
+            </ul>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    @@media (max-width: 900px) {
+        .stats-grid {
+            grid-template-columns: 1fr !important;
+        }
+
+        .main-grid {
+            grid-template-columns: 1fr !important;
+        }
+    }
+</style>

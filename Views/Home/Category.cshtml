@@ -1,0 +1,31 @@
+﻿@model List<TravelAgencyApp.Models.TripPackage>
+
+@{
+    ViewData["Title"] = "Category";
+    var cat = ViewBag.CategoryName as string ?? "";
+}
+
+<div style="max-width:1100px;margin:30px auto;padding:0 15px;">
+    <h2 style="font-size:34px;margin-bottom:18px;">@cat Trips</h2>
+
+    @if (!Model.Any())
+    {
+            <p style="color:#666;">No trips found in this category.</p>
+    }
+    else
+    {
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;">
+            @foreach (var t in Model)
+            {
+                        <a href="/TripPackages/Details/@t.Id" style="text-decoration:none;border:1px solid #e5e5e5;border-radius:14px;overflow:hidden;display:block;">
+                            <img src="@t.MainImageUrl" style="width:100%;height:180px;object-fit:cover;" />
+                            <div style="padding:14px;">
+                                <h3 style="margin:0 0 6px 0;">@t.Title</h3>
+                                <p style="margin:0;color:#666;">@t.Country - @t.Destination</p>
+                                <p style="margin:8px 0 0 0;font-weight:700;">$@t.PricePerPerson</p>
+                            </div>
+                        </a>
+            }
+            </div>
+    }
+</div>

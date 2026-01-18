@@ -1,0 +1,31 @@
+﻿@model IEnumerable<TravelAgencyApp.Models.TripPackage>
+
+@{
+    ViewData["Title"] = "Trips";
+    var category = (string)ViewBag.Category;
+}
+
+<h2 style="font-weight:800; margin:20px 0;">@category Trips</h2>
+
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+    @foreach (var t in Model)
+    {
+        <a href="/TripPackages/Details/@t.Id" style="text-decoration:none; color:#111;">
+            <div style="border:1px solid #eee; border-radius:18px; overflow:hidden; box-shadow:0 10px 26px rgba(0,0,0,.06);">
+                <div style="height:170px; background-image:url('@t.MainImageUrl'); background-size:cover; background-position:center;"></div>
+                <div style="padding:14px;">
+                    <div style="font-weight:800;">@t.Title</div>
+                    <div style="opacity:.85; font-size:13px; margin:6px 0;">
+                        @t.Country • @t.Destination • @t.Nights nights
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div style="font-weight:900;">$@t.PricePerPerson</div>
+                        <span style="border:1px solid #d9e6ff; color:#1f6fff; background:#f2f7ff; padding:7px 10px; border-radius:10px; font-weight:700; font-size:13px;">
+                            View
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    }
+</div>

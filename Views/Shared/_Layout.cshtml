@@ -1,0 +1,206 @@
+﻿@using TravelAgencyApp.Data
+@using System.Security.Claims
+@inject ApplicationDbContext db
+
+@{
+    int unreadNotifications = 0;      // admin badge
+    int unreadUserNotifications = 0;  // user badge
+    int cartCount = 0;               // user cart badge
+
+    if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        // Admin unread notifications
+        if (User.IsInRole("Admin"))
+        {
+            unreadNotifications = db.AdminNotifications.Count(n => !n.IsRead);
+        }
+
+        // User unread notifications (by email)
+        var email = User.FindFirstValue(ClaimTypes.Email) ?? "";
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            var norm = email.Trim().ToLower();
+            unreadUserNotifications = db.UserNotifications.Count(n =>
+                !n.IsRead &&
+                (n.UserEmail ?? "").Trim().ToLower() == norm
+            );
+        }
+
+        // User cart count (by user id)
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            cartCount = db.CartItems.Count(x => x.UserId == userId);
+        }
+    }
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - TravelAgencyApp</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/TravelAgencyApp.styles.css" asp-append-version="true" />
+
+    <style>
+        .notif-badge {
+            position: absolute;
+            top: -6px;
+            right: -10px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 18px;
+            text-align: center;
+            background: #dc3545;
+            color: #fff;
+            border-radius: 50%;
+            border: 2px solid #fff;
+        }
+
+        @@media screen and (max-width: 576px) {
+            .notif-badge {
+                top: -4px;
+                right: -6px;
+            }
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main {
+            flex: 1;
+        }
+
+        .site-footer {
+            margin-top: auto;
+            padding: 14px 0;
+            border-top: 1px solid #eee;
+            background: #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom box-shadow mb-0">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">TravelAgencyApp</a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Explore" asp-action="Index">Explore</a>
+                        </li>
+
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Bookings" asp-action="My">My Bookings</a>
+                            </li>
+
+                            @if (!User.IsInRole("Admin"))
+                            {
+                                <!-- Cart -->
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark position-relative"
+                                       asp-controller="Cart"
+                                       asp-action="Index">
+                                        🛒 Cart
+                                        @if (cartCount > 0)
+                                        {
+                                            <span class="notif-badge">@cartCount</span>
+                                        }
+                                    </a>
+                                </li>
+
+                                <!-- User Notifications -->
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark position-relative"
+                                       asp-controller="UserNotifications"
+                                       asp-action="Index">
+                                        🔔 Notifications
+                                        @if (unreadUserNotifications > 0)
+                                        {
+                                            <span class="notif-badge">@unreadUserNotifications</span>
+                                        }
+                                    </a>
+                                </li>
+                            }
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-bold text-primary" asp-controller="Admin" asp-action="Dashboard">Admin Panel</a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Admin" asp-action="Bookings">Admin Bookings</a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link text-dark position-relative" asp-controller="Admin" asp-action="Notifications">
+                                    Notifications
+                                    @if (unreadNotifications > 0)
+                                    {
+                                        <span class="notif-badge">@unreadNotifications</span>
+                                    }
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Admin" asp-action="WaitingList">Waiting List</a>
+                            </li>
+                        }
+                    </ul>
+
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="pb-3">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            &copy; 2026 - TravelAgencyApp - <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

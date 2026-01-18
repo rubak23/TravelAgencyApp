@@ -1,0 +1,89 @@
+﻿@model IEnumerable<TravelAgencyApp.Models.Hotel>
+
+@{
+    ViewData["Title"] = "Hotels Management";
+    var cities = ViewBag.Cities as SelectList;
+    int? selectedCityId = ViewBag.CityId as int?;
+}
+
+<div class="container" style="max-width:1100px;">
+
+    <h2 style="font-weight:900; margin:20px 0;">🏨 Hotels – Admin Panel</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <!-- Filter + Add -->
+    <form method="get" style="display:flex; gap:10px; align-items:end; margin-bottom:16px;">
+        <div style="min-width:300px;">
+            <label class="form-label">Filter by City</label>
+            <select name="cityId" class="form-select" onchange="this.form.submit()">
+                <option value="">All Cities</option>
+                @foreach (var c in cities!)
+                {
+                    <option value="@c.Value" selected="@(c.Value == selectedCityId?.ToString())">
+                        @c.Text
+                    </option>
+                }
+            </select>
+        </div>
+
+        <a class="btn btn-dark" href="@Url.Action("Create","Hotels", new { cityId = selectedCityId })">
+            ➕ Add Hotel
+        </a>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">No hotels found.</div>
+    }
+    else
+    {
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Image</th>
+                    <th>Name</th>
+                    <th>City</th>
+                    <th>Stars</th>
+                    <th>Price / Night</th>
+                    <th>Rooms</th>
+                    <th style="width:220px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model)
+                {
+                    <tr>
+                        <td style="width:90px;">
+                            <img src="@h.ImageUrl"
+                                 style="width:80px;height:60px;object-fit:cover;border-radius:8px;" />
+                        </td>
+                        <td><strong>@h.Name</strong></td>
+                        <td>@h.City?.Country – @h.City?.Name</td>
+                        <td>@h.Stars ⭐</td>
+                        <td>$@h.PricePerNight</td>
+                        <td>@h.AvailableRooms</td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="@Url.Action("Details","Hotels", new { id = h.Id })">
+                                Details
+                            </a>
+                            <a class="btn btn-sm btn-outline-secondary"
+                               href="@Url.Action("Edit","Hotels", new { id = h.Id })">
+                                Edit
+                            </a>
+                            <a class="btn btn-sm btn-outline-danger"
+                               href="@Url.Action("Delete","Hotels", new { id = h.Id })">
+                                Delete
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+</div>

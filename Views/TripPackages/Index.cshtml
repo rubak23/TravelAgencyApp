@@ -1,0 +1,120 @@
+﻿@model IEnumerable<TravelAgencyApp.Models.TripPackage>
+@{
+    ViewData["Title"] = "All Trips (Admin)";
+    var selected = ViewBag.SelectedCategory as string;
+    var cats = ViewBag.Categories as List<string> ?? new List<string>();
+
+    string Img(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return "/images/trips/default.jpg";
+
+        url = url.Trim();
+
+        // If already starts with /, return as is
+        if (url.StartsWith("/"))
+            return url;
+
+        // Otherwise add /images/trips/
+        return "/images/trips/" + url;
+    }
+}
+
+<div class="container" style="max-width:1200px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:24px 0 10px;">
+        <h2 style="font-weight:900; margin:0;">All Trips</h2>
+        <a class="btn btn-primary" asp-action="Create">+ Add Trip</a>
+    </div>
+
+    <!-- Category Tabs -->
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+        <a class="btn @(string.IsNullOrEmpty(selected) ? "btn-dark" : "btn-outline-dark")"
+           asp-action="Index">
+            All
+        </a>
+        @foreach (var c in cats)
+        {
+            <a class="btn @(selected == c ? "btn-dark" : "btn-outline-dark")"
+               asp-action="Index"
+               asp-route-category="@c">
+                @c
+            </a>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">No trips found.</div>
+    }
+    else
+    {
+        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px;">
+            @foreach (var t in Model)
+            {
+                <div style="border:1px solid #eee; border-radius:16px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,.06); background:#fff;">
+                    <div style="height:170px; background:#f3f4f6;">
+                        <img src="@Img(t.MainImageUrl)"
+                             alt="@t.Title"
+                             style="width:100%; height:100%; object-fit:cover; display:block;"
+                             onerror="this.onerror=null;this.src='/images/trips/default.jpg';" />
+                    </div>
+
+                    <div style="padding:14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                            <h5 style="font-weight:900; margin:0;">@t.Title</h5>
+                            <span class="badge bg-secondary">@t.Category</span>
+                        </div>
+
+                        <div style="font-size:13px; opacity:.8; margin-top:6px;">
+                            @t.Country • @t.Destination • @t.Nights nights
+                        </div>
+
+                        <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+                            <div style="font-weight:900;">
+                                $@t.FinalPrice
+                                @if (t.HasActiveDiscount)
+                                {
+                                    <span style="font-size:11px; color:#d11; margin-left:4px;">🔥 Sale</span>
+                                }
+                            </div>
+                            <div>
+                                @if (t.IsVisible)
+                                {
+                                    <span class="badge bg-success">Visible</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Hidden</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:8px; margin-top:12px;">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@t.Id">
+                                Details
+                            </a>
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@t.Id">
+                                Edit
+                            </a>
+                            <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@t.Id">
+                                Delete
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div style="margin-top:18px;">
+            <p class="text-muted">
+                <strong>Total Trips:</strong> @Model.Count()
+            </p>
+        </div>
+    }
+
+    <div style="margin-top:24px;">
+        <a asp-controller="Admin" asp-action="Dashboard" class="btn btn-outline-secondary">
+            ← Back to Dashboard
+        </a>
+    </div>
+</div>

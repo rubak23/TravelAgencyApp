@@ -1,0 +1,114 @@
+﻿@model List<TravelAgencyApp.Models.Hotel>
+@{
+    ViewData["Title"] = "Hotels";
+
+    string Img(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return "/images/hotels/default.jpg";
+        return url.Trim();
+    }
+
+    var cityId = (int)ViewBag.CityId;
+    var checkIn = ViewBag.CheckIn as string;
+    var checkOut = ViewBag.CheckOut as string;
+    var stars = ViewBag.Stars;
+    var maxPrice = ViewBag.MaxPrice;
+    var cityImage = ViewBag.CityImage as string ?? "";
+}
+
+<div class="container" style="max-width:1200px; margin-top:24px;">
+
+    <div style="display:flex; gap:18px; align-items:stretch; margin-bottom:18px;">
+        <div style="flex:1; border-radius:18px; overflow:hidden; border:1px solid #eee;">
+            <img src="@cityImage.Trim()"
+                 style="width:100%; height:260px; object-fit:cover; display:block;"
+                 onerror="this.onerror=null;this.src='/images/cities/default.jpg';" />
+        </div>
+
+        <div style="flex:1.1;">
+            <h2 style="font-weight:900; margin:0;">@ViewBag.CityName</h2>
+            <div style="opacity:.8; margin-top:4px;">@ViewBag.Country</div>
+            <p style="margin-top:12px; font-size:14px; opacity:.9;">
+                @(ViewBag.CityDesc ?? "Discover top hotels, choose dates, and book in minutes.")
+            </p>
+
+            <form method="get" style="display:grid; grid-template-columns: 1fr 1fr 160px 160px auto; gap:10px; align-items:end; margin-top:12px;">
+                <input type="hidden" name="id" value="@cityId" />
+
+                <div>
+                    <label style="font-size:12px; opacity:.7;">Check-in</label>
+                    <input class="form-control" type="date" name="checkIn" value="@checkIn" />
+                </div>
+
+                <div>
+                    <label style="font-size:12px; opacity:.7;">Check-out</label>
+                    <input class="form-control" type="date" name="checkOut" value="@checkOut" />
+                </div>
+
+                <div>
+                    <label style="font-size:12px; opacity:.7;">Stars</label>
+                    <select class="form-select" name="stars">
+                        <option value="">Any</option>
+                        @for (int s = 5; s >= 1; s--)
+                        {
+                            <option value="@s" selected="@(stars != null && stars.ToString() == s.ToString())">@s ⭐</option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label style="font-size:12px; opacity:.7;">Max price/night</label>
+                    <input class="form-control" name="maxPrice" value="@maxPrice" placeholder="e.g. 250" />
+                </div>
+
+                <button class="btn btn-dark" type="submit">Search</button>
+            </form>
+        </div>
+    </div>
+
+    <h3 style="font-weight:900; margin:18px 0 12px;">Hotels</h3>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">No available hotels match your filters.</div>
+    }
+    else
+    {
+        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px;">
+            @foreach (var h in Model)
+            {
+                <div style="border:1px solid #eee; border-radius:18px; overflow:hidden; background:#fff; box-shadow:0 10px 26px rgba(0,0,0,.06);">
+                    <div style="height:180px; background:#f3f3f3;">
+                        <img src="@Img(h.ImageUrl)" style="width:100%; height:100%; object-fit:cover; display:block;"
+                             onerror="this.onerror=null;this.src='/images/hotels/default.jpg';" />
+                    </div>
+
+                    <div style="padding:14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                            <div>
+                                <div style="font-weight:900; font-size:18px;">@h.Name</div>
+                                <div style="font-size:13px; opacity:.8; margin-top:3px;">
+                                    @h.Stars ⭐ • @(h.LocationText ?? "Great location")
+                                </div>
+                            </div>
+                            <span class="badge bg-success">@h.AvailableRooms rooms</span>
+                        </div>
+
+                        <p style="margin:10px 0 0; font-size:13px; opacity:.9;">
+                            @(h.Description ?? "Comfortable stay with excellent service and easy access to attractions.")
+                        </p>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+                            <div style="font-weight:900; font-size:18px;">$@h.PricePerNight <span style="font-size:12px; opacity:.7;">/night</span></div>
+
+                            <a class="btn btn-primary"
+                               href="@Url.Action("Index","Explore", new { destination = ViewBag.CityName })">
+                                View trips
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
